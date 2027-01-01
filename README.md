@@ -9,7 +9,7 @@
 
 ## 构建与接入
 
-CMake 工程（静态库目标 `mub-sdk`，别名 `mub::sdk`）：
+CMake 工程（静态库目标 `mub-cpp-sdk`，别名 `mub::cpp`）：
 
 ```bash
 cmake -S mub-cpp-sdk -B build
@@ -20,7 +20,7 @@ cmake --build build --config Release
 
 ```cmake
 add_subdirectory(path/to/mub-cpp-sdk)
-target_link_libraries(your_app PRIVATE mub::sdk)
+target_link_libraries(your_app PRIVATE mub::cpp)
 ```
 
 老式 `.pro` 工程（qmake）直接加入两个源文件：
