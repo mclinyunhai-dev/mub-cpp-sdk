@@ -1,18 +1,80 @@
+<div align="center">
+
 # MUB C++ SDK（Qt）
 
-凌云海用户数据托管（MUB）通用 C++ 客户端 SDK，版本 `1.0.0`，面向 Qt 5.15 及以上 / Qt 6 项目（CLI、老项目、Qt Widgets）。
+**MCLINYUNHAI USER BACKEND · 凌云海用户数据与授权认证托管服务**
 
-- 对接地址：`https://api.mclinyunhai.com/mub/v1`（全部经 API 网关，SDK 不直连站点内部接口）
-- 运行环境：C++17，依赖 Qt Core 与 Qt Network（仅用 Qt 自带模块，无第三方库）
-- 覆盖全部对外接口：终端用户认证、数据表记录、头像上传、授权码与授权状态、沙箱；免费版到旗舰版的所有接口一视同仁，套餐与配额由服务端校验
-- 同步 API（内部 `QEventLoop`），返回响应套壳里的 `data`（`QJsonObject`，`data` 为 `null` 时返回空对象），业务失败抛出 `mub::MubException`
+Qt / C++ 客户端 SDK，覆盖 MUB 对外接口 `mub/v1` 全部能力。
+
+[![platform](https://img.shields.io/static/v1?label=platform&message=Qt%205.15%20%2F%206&color=41CD52&style=for-the-badge)](#)
+[![cmake](https://img.shields.io/static/v1?label=CMake&message=mub-cpp-sdk&color=064F8C&style=for-the-badge)](#构建与接入)
+[![version](https://img.shields.io/static/v1?label=version&message=1.0.0&color=165DFF&style=for-the-badge)](CHANGELOG.md)
+[![license](https://img.shields.io/static/v1?label=license&message=Apache-2.0&color=3DA639&style=for-the-badge)](LICENSE)
+[![api](https://img.shields.io/static/v1?label=API&message=mub%2Fv1&color=165DFF&style=for-the-badge)](https://docs.mclinyunhai.com/zh-cn/mub/overview)
+
+[快速开始](#快速开始) · [接口方法](#接口方法) · [错误处理](#错误处理) · [更新日志](CHANGELOG.md) · [Apache-2.0](LICENSE)
+
+</div>
+
+---
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <strong>CMake 目标</strong><br/>
+      <code>mub-cpp-sdk</code> / 别名 <code>mub::cpp</code>
+    </td>
+    <td align="center" width="25%">
+      <strong>运行环境</strong><br/>
+      C++17，Qt 5.15 及以上或 Qt 6
+    </td>
+    <td align="center" width="25%">
+      <strong>依赖模块</strong><br/>
+      Qt Core、Qt Network
+    </td>
+    <td align="center" width="25%">
+      <strong>调用方式</strong><br/>
+      同步阻塞 API（内部 QEventLoop）
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <strong>终端用户认证</strong><br/>
+      注册 / 登录 / 会话 / 改密 / 验证码
+    </td>
+    <td align="center" width="25%">
+      <strong>数据表记录</strong><br/>
+      增删改查 / 过滤 / 排序 / 分页 / 校验
+    </td>
+    <td align="center" width="25%">
+      <strong>授权与卡密</strong><br/>
+      核销授权码 / 查询授权状态
+    </td>
+    <td align="center" width="25%">
+      <strong>上传与沙箱</strong><br/>
+      头像上传 / 沙箱联调与重置
+    </td>
+  </tr>
+</table>
+
+## 特性
+
+- **双凭证模式**：正式模式使用 `appId` + `appKey`，沙箱模式只填 `sandboxKey`，SDK 自动切换 `/sandbox` 前缀与请求头
+- **全接口覆盖**：认证、数据记录、头像上传、授权码与授权状态、沙箱；免费版到旗舰版的全部可用接口均由 SDK 提供，套餐与配额由服务端校验
+- **通用调用入口**：`request()` 可直接调用任意接口，后续新增接口无需升级 SDK
+- **token 自动管理**：注册、登录自动保存，登出、重置密码、token 失效自动清除，`TokenStore` 支持自定义持久化
+- **统一异常模型**：`MubException` 携带错误类别、业务码、HTTP 状态、请求编号、数据载荷、字段错误与可重试判断
+- **纯 Qt 实现**：只依赖 Qt Core 与 Qt Network，兼容 Qt 5.15 与 Qt 6，无第三方库
 
 ## 构建与接入
 
 CMake 工程（静态库目标 `mub-cpp-sdk`，别名 `mub::cpp`）：
 
 ```bash
-cmake -S mub-cpp-sdk -B build
+cmake -S mub-cpp-sdk -B build -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/mingw_64"
 cmake --build build --config Release
 ```
 
@@ -86,9 +148,9 @@ int main(int argc, char *argv[])
 
 ## 线程与事件循环
 
-- 所有方法为同步阻塞调用（内部用 `QEventLoop` 等待 `QNetworkReply::finished`），调用前必须已创建 `QCoreApplication` / `QGuiApplication`。
-- GUI 线程中调用会阻塞界面直到响应返回，请放到工作线程（`QThread`、`QtConcurrent::run`、`QThreadPool`）中执行；每个线程使用自己的 `MubClient` 实例。
-- 超时默认 15 秒（上传至少 30 秒），超时抛出 `ErrorKind::Network` 且 `retryable()` 为 `true`。
+- 所有方法为同步阻塞调用（内部用 `QEventLoop` 等待 `QNetworkReply::finished`），调用前必须已创建 `QCoreApplication` / `QGuiApplication`
+- GUI 线程中调用会阻塞界面直到响应返回，请放到工作线程（`QThread`、`QtConcurrent::run`、`QThreadPool`）中执行；每个线程使用自己的 `MubClient` 实例
+- 超时默认 15 秒（上传至少 30 秒），超时抛出 `ErrorKind::Network` 且 `retryable()` 为 `true`
 
 ## 凭证模式
 
@@ -99,15 +161,15 @@ int main(int argc, char *argv[])
 | 正式模式 | `Options` 填 `appId` + `appKey`，或 `MubClient(appId, appKey)` | `X-App-Id`、`X-App-Key`，登录后附 `Authorization: Bearer <token>` | `{baseUrl}/...` |
 | 沙箱模式 | `Options` 只填 `sandboxKey`（`sbx_` 开头） | 只发 `X-Sandbox-Key`，登录后附沙箱 token | `{baseUrl}/sandbox/...` |
 
-- 沙箱预置账号：`demo@mclinyunhai.com / Demo123456`；验证码固定 `123456`。
-- 沙箱预置表：`notes`（字段 `title` / `content` / `secret`）；预置授权类型 `demo30`，授权码 `SANDBOX-DEMO-30`、`SANDBOX-DEMO-PERM`。
-- 切换环境只需换构造参数，业务方法不变；沙箱请求不占配额、不计调用量、不写正式数据。
+- 沙箱预置账号：`demo@mclinyunhai.com / Demo123456`；验证码固定 `123456`
+- 沙箱预置表：`notes`（字段 `title` / `content` / `secret`）；预置授权类型 `demo30`，授权码 `SANDBOX-DEMO-30`、`SANDBOX-DEMO-PERM`
+- 切换环境只需换构造参数，业务方法不变；沙箱请求不占配额、不计调用量、不写正式数据
 
 ```cpp
 mub::Options opts;
 opts.sandboxKey = QStringLiteral("sbx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");
 mub::MubClient sandbox(opts);
-sandbox.sandbox().reset(); // POST /sandbox/reset，恢复预置示例数据
+sandbox.sandbox().reset();
 mub::LoginParams login;
 login.account = QStringLiteral("demo@mclinyunhai.com");
 login.password = QStringLiteral("Demo123456");
@@ -142,8 +204,8 @@ const QJsonObject created = client.request(
     body);
 ```
 
-- 查询参数值由 SDK 做 URL 编码；JSON 查询参数（如 `where`）请先序列化为字符串再传入。
-- 请求体自动按 JSON 发送；沙箱模式自动加 `/sandbox` 前缀。
+- 查询参数值由 SDK 做 URL 编码；JSON 查询参数（如 `where`）请先序列化为字符串再传入
+- 请求体自动按 JSON 发送；沙箱模式自动加 `/sandbox` 前缀
 
 ## 接口方法
 
@@ -269,17 +331,25 @@ try {
 }
 ```
 
-常见错误码：`40002` 字段校验失败、`40100` 账号或密码错误、`40103` AppKey 错误、`40104` 未登录或 token 失效、`40105` token 已撤销、`40303` 未绑定有效套餐、`40311` 存储已满、`40401` 数据表不存在、`40402` 记录不存在、`40901` 唯一字段冲突、`40904` 账号已存在、`40905` 授权码不可核销、`42901` 请求过于频繁、`42902` 套餐日额度用完。完整列表见文档站「API 接口文档 - 错误码」。
+常见错误码：`40002` 字段校验失败、`40100` 账号或密码错误、`40103` AppKey 错误、`40104` 未登录或 token 失效、`40105` token 已撤销、`40303` 未绑定有效套餐、`40311` 存储已满、`40401` 数据表不存在、`40402` 记录不存在、`40901` 唯一字段冲突、`40904` 账号已存在、`40905` 授权码不可核销、`42901` 请求过于频繁、`42902` 套餐日额度用完。完整列表见[错误码文档](https://docs.mclinyunhai.com/zh-cn/mub/api/errors)。
 
 ## 注意事项
 
-- 应用未绑定有效套餐时只允许只读请求（GET），写操作返回 `40303`；套餐配额由服务端控制，SDK 不做本地拦截。
-- `users` 系统表不支持新建与删除记录，只能读取与更新自定义字段。
-- 加密字段写入后只存哈希，响应恒为 `null`，只能通过 `verifyField` 比对。
-- 单设备登录模式下新登录会让旧 token 返回 `40105`，SDK 会自动清除本地保存的 token。
-- 头像上传的 multipart 字段名固定为 `file`。
-- 空请求体（如 `POST /auth/logout`）由 SDK 自动发送零长度请求体，无需手动处理。
+- 应用未绑定有效套餐时只允许只读请求（GET），写操作返回 `40303`；套餐配额由服务端控制，SDK 不做本地拦截
+- `users` 系统表不支持新建与删除记录，只能读取与更新自定义字段
+- 加密字段写入后只存哈希，响应恒为 `null`，只能通过 `verifyField` 比对
+- 单设备登录模式下新登录会让旧 token 返回 `40105`，SDK 会自动清除本地保存的 token
+- 头像上传的 multipart 字段名固定为 `file`
+- 空请求体（如 `POST /auth/logout`）由 SDK 自动发送零长度请求体，无需手动处理
 
-## 版本
+## 相关链接
 
-当前版本 `1.0.0`（`mub::MubClient::version()` 与 `mub::kVersion`），对应 MUB 对外接口 `v1`。
+- [MUB 产品介绍](https://docs.mclinyunhai.com/zh-cn/mub/overview)
+- [API 快速开始](https://docs.mclinyunhai.com/zh-cn/mub/api/quick-start)
+- [通用约定](https://docs.mclinyunhai.com/zh-cn/mub/api/conventions)
+- [更新日志](CHANGELOG.md)
+- [问题反馈](https://github.com/mclinyunhai-dev/mub-cpp-sdk/issues)
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE) 开源许可。MUB 服务本身与 MCLINYUNHAI、凌云海等名称与标志不在许可范围内。
