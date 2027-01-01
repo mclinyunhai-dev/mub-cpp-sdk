@@ -437,7 +437,7 @@ QJsonObject MubClient::send(const SendOptions &options)
     timer.stop();
 
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    const QByteArray raw = reply->readAll();
+    const QByteArray raw = (status > 0 && !timedOut) ? reply->readAll() : QByteArray();
     const QString errorString = reply->errorString();
     reply->deleteLater();
 
